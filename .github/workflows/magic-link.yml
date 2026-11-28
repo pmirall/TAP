@@ -1,0 +1,33 @@
+name: TAP Magic Link APK
+on:
+  push:
+    branches: [main]
+    paths:
+      - build-magic-link.sh
+      - .github/workflows/magic-link.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Android SDK components
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Build signed APK
+        run: bash build-magic-link.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TAP-Magic-Link
+          path: build/TAP-Magic-Link.apk
+      - name: Publish test APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="magic-link-${GITHUB_RUN_NUMBER}"
+          gh release create "$tag" build/TAP-Magic-Link.apk --title "TAP Magic Link test ${GITHUB_RUN_NUMBER}" --notes "Debug-signed NFC URL test; no file transfer yet." --prerelease
